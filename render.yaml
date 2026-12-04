@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: avb-champro-mcp
+    plan: starter
+    runtime: python
+    # Same region as avb-cin7-mcp. Champro's IP allowlist must hold THIS region's
+    # outbound ranges (Render dashboard > this service > Connect > Outbound).
+    region: oregon
+    # Install exactly what uv.lock pins (--locked fails the build if the lock is
+    # stale vs pyproject), then run from that environment.
+    buildCommand: pip install uv==0.10.10 && uv sync --locked --no-dev
+    startCommand: .venv/bin/python -m champro_mcp.server_http
+    healthCheckPath: /.well-known/oauth-protected-resource/mcp
+    envVars:
+      # Champro APICustomerKey. Set ONLY in the Render dashboard (Environment tab).
+      # Never in git, never in chat, never in logs.
+      - key: CHAMPRO_API_KEY
+        sync: false
+      - key: SCALEKIT_ENVIRONMENT_URL
+        sync: false
+      - key: SCALEKIT_RESOURCE_ID
+        sync: false
+      - key: SERVER_URL
+        sync: false
+      - key: ALLOWED_EMAIL_DOMAINS
+        value: allvolleyball.com
+      - key: ALLOWED_EMAILS
+        sync: false
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: MCP_LOG_LEVEL
+        value: INFO
