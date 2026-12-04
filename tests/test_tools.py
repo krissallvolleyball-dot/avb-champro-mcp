@@ -108,6 +108,29 @@ async def test_inventory_totals_by_warehouse():
     assert out["sku_errors"] == ["E3.1: BOGUS1 - SKU does not Exist."]
 
 
+async def test_inventory_drops_champros_ok_status_from_sku_errors():
+    """Live Champro sends ErrorMessages: ["OK"] on success; that's not an error."""
+    body = {**INVENTORY, "ErrorMessages": ["OK"], "ResponseMessage": "OK"}
+    with patch(GET, return_value=_mock_client(inventory=body)):
+        out = await tools.champro_inventory(["FJ56ABM"])
+    assert out["sku_errors"] == []
+    assert out["items"][0]["total_available"] == 556
+
+
+async def test_inventory_keeps_real_errors_next_to_ok():
+    body = {**INVENTORY, "ErrorMessages": ["ok", "E3.1: BOGUS1 - SKU does not Exist."]}
+    with patch(GET, return_value=_mock_client(inventory=body)):
+        out = await tools.champro_inventory(["FJ56ABM", "BOGUS1"])
+    assert out["sku_errors"] == ["E3.1: BOGUS1 - SKU does not Exist."]
+
+
+async def test_inventory_only_ok_and_no_items_is_still_an_error():
+    body = {"Inventory": [], "ResponseMessage": "OK", "ErrorMessages": ["OK"]}
+    with patch(GET, return_value=_mock_client(inventory=body)):
+        out = await tools.champro_inventory(["X"])
+    assert "errors" in out
+
+
 async def test_inventory_accepts_a_single_comma_separated_string():
     client = _mock_client(inventory=INVENTORY)
     with patch(GET, return_value=client):

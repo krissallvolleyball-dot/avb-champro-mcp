@@ -29,5 +29,7 @@ same stack, auth, deploy pattern and working rules. Read README.md for what's he
   `Error` / `ResponseMessage` field on failure.
 - Bad key → `"Customer validation error.Please contact CHAMPRO API Support."`
 - Non-allowlisted IP → error code 15 (exact wording not documented; matched by code, see
-  `is_ip_not_allowlisted`). Confirm the real text once seen in Render logs and add it as a test.
+  `is_ip_not_allowlisted`). Confirmed working live on 2026-12-04.
+- Success responses can carry `"OK"` in `ErrorMessages` / `ResponseMessage`; treat as no error.
+- Champro's allowlist takes single IPs only (no CIDR). See STATUS.md for the Render IP list.
 - OrderStatus takes Champro's numeric Sub Order ID, not AVB's PO.

@@ -37,6 +37,10 @@ async def _guard(fn: Callable[[], Awaitable[dict[str, Any]]]) -> dict[str, Any]:
         return _error(str(e))
 
 
+def _is_ok(value: Any) -> bool:
+    return str(value or "").strip().upper() == "OK"
+
+
 def _champro_error(text: Any) -> dict[str, Any]:
     return _error(f"Champro: {str(text).strip()}")
 
@@ -105,9 +109,13 @@ async def champro_inventory(skus: list[str] | str) -> dict[str, Any]:
             {"Orders": [{"OrderItems": [{"SKU": s} for s in wanted]}]}
         )
         inventory = data.get("Inventory") or []
-        sku_errors = [str(e) for e in (data.get("ErrorMessages") or [])]
+        # Champro reports success as "OK" in ErrorMessages / ResponseMessage; that isn't an error.
+        sku_errors = [str(e) for e in (data.get("ErrorMessages") or []) if not _is_ok(e)]
         if not inventory and not sku_errors:
-            return _champro_error(data.get("ResponseMessage") or "no inventory returned.")
+            message = data.get("ResponseMessage")
+            if not message or _is_ok(message):
+                message = "no inventory returned for those SKUs."
+            return _champro_error(message)
 
         items = []
         for row in inventory:
